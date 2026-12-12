@@ -1,0 +1,10 @@
+[project]
+name = "spendsense-backend"
+version = "0.1.0"
+description = "SpendSense backend: FastAPI, domain services, MCP server and LangGraph agents"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.1",
+    "pydantic-settings>=2.16.4",
+    "uvicorn[standard]>=0.55.0",
+]

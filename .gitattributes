@@ -1,0 +1,2 @@
+# Store every text file with LF line endings, so Windows (local) and Linux (CI) agree.
+* text=auto eol=lf
