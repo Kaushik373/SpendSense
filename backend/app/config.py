@@ -8,6 +8,7 @@ so tests can pass in their own settings without touching real env vars.
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/config.py -> parents[2] is the repo root, where `.env` lives.
@@ -20,6 +21,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",  # `.env` holds settings for later milestones; ignore ones we don't model yet
     )
+
+    # Required (no default): the app refuses to start without it.
+    # SecretStr hides the value when printed/logged: it shows as '**********'.
+    database_url: SecretStr
 
     app_name: str = "SpendSense"
     app_version: str = "0.1.0"
