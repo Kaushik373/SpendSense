@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "SpendSense backend: FastAPI, domain services, MCP server and LangGraph agents"
 requires-python = ">=3.11"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.1",
     "pydantic-settings>=2.16.4",
