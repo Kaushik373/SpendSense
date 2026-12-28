@@ -19,7 +19,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
         env_file_encoding="utf-8",
-        extra="ignore",  # `.env` holds settings for later milestones; ignore ones we don't model yet
+        # `.env` holds settings for later milestones; ignore the ones we don't model yet.
+        extra="ignore",
     )
 
     # Required (no default): the app refuses to start without it.

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 @dataclass(frozen=True)
 class DbStatus:
-    """Plain result of the check. Independent of the API's response shape (see schemas/db_check.py)."""
+    """Plain result of the check. Independent of the API response shape (schemas/db_check.py)."""
 
     server_time: datetime
     postgres_version: str
