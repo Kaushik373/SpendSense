@@ -14,6 +14,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import get_settings
+from app.models import Base
 
 config = context.config
 
@@ -21,9 +22,9 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Table definitions for `alembic revision --autogenerate`. No models exist yet (they arrive in M1);
-# then this becomes `Base.metadata` from app.models.
-target_metadata = None
+# Our table definitions. Alembic compares them with the real database for
+# `alembic check` (are models and migrations in sync?) and `alembic revision --autogenerate`.
+target_metadata = Base.metadata
 
 
 def _database_url() -> str:
