@@ -1,11 +1,13 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { ApiError, getDbCheck, type DbCheck } from "@/lib/api";
+import { ApiError, getDbCheck } from "@/lib/api";
 import { formatIstDateTime } from "@/lib/format";
+import type { DbCheck } from "@/lib/types";
 
 /**
- * Home page (M0): proves the full chain works: Next.js -> FastAPI -> Neon.
+ * Home page: quick links, plus the M0 system check proving Next.js -> FastAPI -> Neon works.
  *
  * These are Server Components: they run on the Next.js server, not in the browser, so they
  * can call the backend directly and send finished HTML. The static header is sent immediately;
@@ -13,16 +15,31 @@ import { formatIstDateTime } from "@/lib/format";
  */
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 p-8">
+    <div className="flex max-w-xl flex-col gap-6">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">SpendSense</h1>
-        <p className="text-sm text-zinc-500">AI personal finance companion · system check</p>
+        <p className="text-sm text-zinc-500">AI personal finance companion</p>
       </header>
+
+      <div className="flex gap-3">
+        <Link
+          href="/transactions/new"
+          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+        >
+          + Add transaction
+        </Link>
+        <Link
+          href="/transactions"
+          className="rounded-md border border-zinc-500/30 px-4 py-2 text-sm hover:bg-zinc-500/10"
+        >
+          View transactions
+        </Link>
+      </div>
 
       <Suspense fallback={<LoadingCard />}>
         <DbStatus />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
