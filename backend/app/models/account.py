@@ -11,8 +11,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin
-from app.models.enums import AccountType, sql_in
+from app.domain.enums import AccountType
+from app.models.base import Base, TimestampMixin, sql_in
 
 
 class Account(TimestampMixin, Base):

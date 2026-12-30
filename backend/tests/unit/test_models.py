@@ -2,8 +2,9 @@
 
 from sqlalchemy import CheckConstraint
 
+from app.domain.enums import AccountType
 from app.models import Base
-from app.models.enums import AccountType, sql_in
+from app.models.base import sql_in
 
 
 def test_all_tables_registered() -> None:

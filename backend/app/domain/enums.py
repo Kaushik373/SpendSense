@@ -1,6 +1,7 @@
 """Fixed lists of allowed values, shared by models, schemas and services.
 
-Stored in Postgres as plain text guarded by CHECK constraints (not Postgres ENUM types),
+Plain Python (no SQLAlchemy), so the domain layer can use them. Stored in Postgres as
+plain text guarded by CHECK constraints (not Postgres ENUM types),
 because adding a value to a Postgres ENUM later needs awkward migrations, while changing a
 CHECK constraint is a one-line migration.
 """
@@ -35,7 +36,8 @@ class TransactionSource(StrEnum):
     IMPORT = "import"  # bank statement upload (M2)
 
 
-def sql_in(enum: type[StrEnum]) -> str:
-    """Render "IN ('a', 'b')" for a CHECK constraint from an enum's values."""
-    values = ", ".join(f"'{member.value}'" for member in enum)
-    return f"IN ({values})"
+class Direction(StrEnum):
+    """Which way money moved, as chosen in the form. Decides the sign of amount_paise."""
+
+    OUT = "out"  # spend: stored negative
+    IN = "in"  # income: stored positive

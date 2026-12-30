@@ -1,6 +1,7 @@
 """The declarative base every SQLAlchemy model inherits from, plus shared column helpers."""
 
 from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import DateTime, MetaData, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -27,3 +28,9 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+def sql_in(enum: type[StrEnum]) -> str:
+    """Render "IN ('a', 'b')" for a CHECK constraint from an enum's values."""
+    values = ", ".join(f"'{member.value}'" for member in enum)
+    return f"IN ({values})"

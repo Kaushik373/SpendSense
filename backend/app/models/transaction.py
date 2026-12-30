@@ -19,8 +19,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin
-from app.models.enums import PaymentMethod, TransactionSource, sql_in
+from app.domain.enums import PaymentMethod, TransactionSource
+from app.models.base import Base, TimestampMixin, sql_in
 
 
 class Transaction(TimestampMixin, Base):

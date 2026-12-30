@@ -6,8 +6,8 @@ user_id NULL = a built-in default category shared by everyone; a user_id = one t
 from sqlalchemy import CheckConstraint, ForeignKey, Identity, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin
-from app.models.enums import CategoryKind, sql_in
+from app.domain.enums import CategoryKind
+from app.models.base import Base, TimestampMixin, sql_in
 
 
 class Category(TimestampMixin, Base):
