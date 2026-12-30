@@ -4,7 +4,7 @@ import datetime as dt
 
 import pytest
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models as orm
@@ -79,9 +79,19 @@ async def test_accounts(session: AsyncSession, user_id: int, other_user_id: int)
     assert await repo.update(other_user_id, cash.id, AccountData("x", AccountType.CASH)) is None
 
 
-async def test_database_refuses_full_account_numbers(session: AsyncSession, user_id: int) -> None:
-    session.add(orm.Account(user_id=user_id, name="Card", type="card", last4="41111"))
-    with pytest.raises(IntegrityError):  # String(4) + CHECK: only 4 digits fit
+@pytest.mark.parametrize(
+    ("last4", "error"),
+    [
+        ("41111", DataError),  # too long for VARCHAR(4): rejected by the column type
+        ("12ab", IntegrityError),  # 4 characters but not digits: rejected by the CHECK
+    ],
+)
+async def test_database_refuses_bad_last4(
+    session: AsyncSession, user_id: int, last4: str, error: type[Exception]
+) -> None:
+    # Even if a bug skipped the service's validation, the database itself says no.
+    session.add(orm.Account(user_id=user_id, name="Card", type="card", last4=last4))
+    with pytest.raises(error):
         await session.commit()
     await session.rollback()
 
