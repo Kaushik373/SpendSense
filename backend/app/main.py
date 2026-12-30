@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import db_check, health
+from app.api import accounts, auth, categories, db_check, health, transactions
+from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
 
@@ -32,19 +33,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=settings.app_version,
         lifespan=lifespan,
     )
+    # The settings this app was built with; routes read them via deps.get_app_settings.
+    app.state.settings = settings
+    register_error_handlers(app)
 
     # CORS: the browser blocks a page on localhost:3000 from calling an API on localhost:8000
     # unless the API explicitly allows that origin.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
-        allow_credentials=True,  # needed later for the login cookie
+        allow_credentials=True,  # lets the browser send the login cookie
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
     app.include_router(health.router)
     app.include_router(db_check.router)
+    app.include_router(auth.router)
+    app.include_router(accounts.router)
+    app.include_router(categories.router)
+    app.include_router(transactions.router)
     return app
 
 

@@ -1,5 +1,6 @@
 # Runs on every push to main and every pull request: lint, format check, tests, build.
-# No secrets are needed: backend tests use a dummy database URL and fake sessions.
+# No secrets are needed: unit/API tests use in-memory fakes, and integration tests use a
+# throwaway Postgres that GitHub starts for this job (never your Neon database).
 name: CI
 
 on:
@@ -25,6 +26,23 @@ jobs:
         working-directory: backend
     env:
       UV_PYTHON: "3.12"
+      # Dummy secret for CI only; Settings refuses to load without a 32+ character one.
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      CI_DB_URL: postgresql+asyncpg://spendsense:spendsense@localhost:5432/spendsense
+    # A real Postgres 18 with pgvector (same major version as Neon), deleted after the job.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: spendsense
+          POSTGRES_PASSWORD: spendsense
+          POSTGRES_DB: spendsense
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U spendsense"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
@@ -42,13 +60,25 @@ jobs:
       - name: Format check
         run: uv run ruff format --check .
 
-      - name: Tests
-        run: uv run pytest
-
-      - name: Migrations compile (offline, no database needed)
+      - name: Apply migrations to the CI database
         env:
-          DATABASE_URL: postgresql+asyncpg://ci:ci@127.0.0.1:1/ci
-        run: uv run alembic upgrade head --sql > /dev/null
+          DATABASE_URL: ${{ env.CI_DB_URL }}
+        run: uv run alembic upgrade head
+
+      - name: Models match migrations (alembic check)
+        env:
+          DATABASE_URL: ${{ env.CI_DB_URL }}
+        run: uv run alembic check
+
+      - name: Migrations can be rolled back and re-applied
+        env:
+          DATABASE_URL: ${{ env.CI_DB_URL }}
+        run: uv run alembic downgrade base && uv run alembic upgrade head
+
+      - name: Tests (unit + API + integration)
+        env:
+          INTEGRATION_DATABASE_URL: ${{ env.CI_DB_URL }}
+        run: uv run pytest
 
   frontend:
     name: Frontend (eslint + prettier + tsc + build)

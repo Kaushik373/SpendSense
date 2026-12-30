@@ -38,12 +38,12 @@ class Transaction(TimestampMixin, Base):
     # BIGINT: transactions are the one table that can grow large over years of imports.
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # RESTRICT: an account or category that still has transactions cannot be deleted.
-    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"))
+    # Default ON DELETE (NO ACTION): an account or category that still has transactions
+    # cannot be deleted. Unlike RESTRICT, the check waits until the end of the statement,
+    # so deleting a user (which cascades to accounts AND transactions) still works.
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     # NULL = "Uncategorised" (e.g. imported while the LLM was unavailable).
-    category_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="RESTRICT")
-    )
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
     date: Mapped[dt.date] = mapped_column(Date)  # the day it happened, in IST; no time part needed
     amount_paise: Mapped[int] = mapped_column(BigInteger)
     description_raw: Mapped[str] = mapped_column(String(500))  # "Swiggy", "UPI/9876/ZOMATO"

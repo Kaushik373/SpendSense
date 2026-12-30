@@ -25,6 +25,16 @@ from app.domain.errors import ConflictError
 FIXED_NOW = dt.datetime(2026, 12, 30, 6, 30, tzinfo=dt.UTC)
 
 
+class FakeHasher:
+    """Fast stand-in for Argon2 (which is slow on purpose). Same interface: PasswordHasher."""
+
+    def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    def verify(self, password: str, password_hash: str) -> bool:
+        return password_hash == f"hashed:{password}"
+
+
 class InMemoryUserRepository:
     def __init__(self) -> None:
         self.users: dict[int, User] = {}

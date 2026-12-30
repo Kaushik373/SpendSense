@@ -7,20 +7,10 @@ import pytest
 
 from app.domain.errors import AuthenticationError, ConflictError, InvalidInputError
 from app.services.auth import Argon2PasswordHasher, AuthService, TokenService
-from tests.fake_repos import FIXED_NOW, InMemoryUserRepository
+from tests.fake_repos import FIXED_NOW, FakeHasher, InMemoryUserRepository
 
 SECRET = "test-secret-that-is-at-least-32-characters-long"
 PASSWORD = "correct horse battery"
-
-
-class FakeHasher:
-    """Fast stand-in for Argon2 (which is slow on purpose)."""
-
-    def hash(self, password: str) -> str:
-        return f"hashed:{password}"
-
-    def verify(self, password: str, password_hash: str) -> bool:
-        return password_hash == f"hashed:{password}"
 
 
 @pytest.fixture

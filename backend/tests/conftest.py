@@ -12,10 +12,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 TEST_DATABASE_URL = "postgresql+asyncpg://test:test@127.0.0.1:1/test"
+TEST_JWT_SECRET = "test-only-jwt-secret-at-least-32-characters"
 
 # Must run before `app.main` is imported: its module-level `app = create_app()` reads Settings.
 # A real environment variable beats `.env`, so this keeps tests away from your Neon database.
 os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
+os.environ.setdefault("JWT_SECRET", TEST_JWT_SECRET)
 
 from app.config import Settings  # noqa: E402  (import after setting the env var, on purpose)
 from app.main import create_app  # noqa: E402
@@ -24,7 +26,7 @@ from app.main import create_app  # noqa: E402
 @pytest.fixture
 def settings() -> Settings:
     # _env_file=None: ignore `.env`, so the test result never depends on your machine.
-    return Settings(database_url=TEST_DATABASE_URL, _env_file=None)
+    return Settings(database_url=TEST_DATABASE_URL, jwt_secret=TEST_JWT_SECRET, _env_file=None)
 
 
 @pytest.fixture

@@ -31,8 +31,7 @@ class Category(TimestampMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(100))
-    # RESTRICT: a parent with children cannot be deleted by accident.
-    parent_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="RESTRICT"), index=True
-    )
+    # Default ON DELETE (NO ACTION): a parent with children cannot be deleted by accident,
+    # but deleting the user still cascades cleanly (the check runs at the end of the statement).
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), index=True)
     kind: Mapped[str] = mapped_column(String(20))
