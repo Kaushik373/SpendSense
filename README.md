@@ -4,7 +4,7 @@ An AI personal finance companion for Indian users (₹, UPI, Indian bank stateme
 Chat with your finances, auto-categorise statements, track budgets, goals and commitments, all built on
 **agentic AI**: LangGraph agents that reach your data only through a **Model Context Protocol (MCP) server**.
 
-> Status: **M1 · Ledger** complete (login, accounts, categories, manual transactions with filters). See [CLAUDE.md](CLAUDE.md) for the full project brief and milestones.
+> Status: **M2 · Statement import** complete (CSV / XLSX / XLS / PDF and locked-PDF import with saved column layouts, duplicate-proof re-imports, masking, rule-based categories, import history with undo). M1 · Ledger before it. See [CLAUDE.md](CLAUDE.md) for the full project brief and milestones.
 
 ## Repository layout
 
@@ -108,3 +108,27 @@ Money is sent as text (`"amount": "250.50"`) and returned as signed integer pais
 | GET    | `/api/transactions/{id}` | One transaction                                                                                                  |
 | PUT    | `/api/transactions/{id}` | Edit a transaction                                                                                               |
 | DELETE | `/api/transactions/{id}` | Delete a transaction                                                                                             |
+| POST   | `/api/imports/preview`   | Multipart: `file`, `account_id`, optional `password`, `mapping` (JSON), `format_name`. What importing would do   |
+| POST   | `/api/imports`           | Same fields + `include_possible_duplicates`. Imports the new rows; a new layout needs its `mapping` confirmed    |
+| GET    | `/api/imports`           | Import history, newest first                                                                                     |
+| POST   | `/api/imports/{id}/undo` | Delete an import's transactions (the history row stays, marked undone)                                           |
+| GET    | `/api/rules`             | Category rules: yours first, then the built-in ones                                                              |
+| POST   | `/api/rules`             | Add a rule (`pattern`, `match_type` contains/exact, `category_id`)                                               |
+| DELETE | `/api/rules/{id}`        | Delete one of your rules                                                                                         |
+
+## Statement import, in short
+
+1. **Upload** on the Import page: pick the account, choose the file (a locked PDF asks for its
+   password, which is used once in memory and never stored).
+2. **Columns**: SpendSense finds the header row under the bank's preamble and guesses which column
+   is the date, description and amount. You confirm once per bank layout; it is then saved and
+   recognised by the header fingerprint next time.
+3. **Preview**: every row with its category (from rules), payment method and status:
+   _new_, _already imported_, _maybe typed in already_ (same account, day and amount as a
+   hand-entered row), or _can't read_ (with the reason).
+4. **Import**: new rows are added in one database transaction. Each row carries a fingerprint
+   (account + date + amount + reference or description + nth identical row), and Postgres refuses
+   a fingerprint twice, so re-importing a file, or an overlapping statement, adds 0 duplicates.
+
+The file itself is never written to disk by SpendSense; account, card and phone numbers are masked
+to the last 4 digits before anything is stored or shown.
