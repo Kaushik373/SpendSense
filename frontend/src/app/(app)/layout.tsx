@@ -19,6 +19,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Link href="/transactions" className="text-zinc-500 hover:text-foreground">
             Transactions
           </Link>
+          <Link href="/import" className="text-zinc-500 hover:text-foreground">
+            Import
+          </Link>
+          <Link href="/rules" className="text-zinc-500 hover:text-foreground">
+            Rules
+          </Link>
           <Link href="/accounts" className="text-zinc-500 hover:text-foreground">
             Accounts
           </Link>

@@ -76,3 +76,72 @@ export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: "cash", label: "Cash" },
   { value: "wallet", label: "Wallet / UPI app" },
 ];
+
+// ------------------------------------------------------------ statement import (M2)
+
+export type AmountMode = "debit_credit" | "signed" | "amount_and_type";
+export type RowStatus = "new" | "duplicate" | "possible_duplicate" | "error";
+export type MatchType = "contains" | "exact";
+
+/** Column positions are 0-based indexes into ImportPreview.headers. */
+export type ColumnMapping = {
+  date: number;
+  description: number[];
+  amount_mode: AmountMode;
+  debit: number | null;
+  credit: number | null;
+  amount: number | null;
+  type_column: number | null;
+  negative_is_debit: boolean;
+  reference: number | null;
+  date_format: string | null;
+};
+
+export type PreviewRow = {
+  line: number;
+  date: string | null;
+  amount_paise: number | null;
+  description: string;
+  category_id: number | null;
+  payment_method: PaymentMethod | null;
+  status: RowStatus;
+  message: string | null;
+};
+
+export type ImportPreview = {
+  file_type: "csv" | "xlsx" | "xls" | "pdf";
+  headers: string[];
+  sample_rows: string[][];
+  saved_format_name: string | null;
+  mapping: ColumnMapping | null;
+  mapping_source: "saved" | "given" | "suggested" | "none";
+  date_formats: string[];
+  rows: PreviewRow[];
+  counts: Record<RowStatus, number>;
+  date_from: string | null;
+  date_to: string | null;
+};
+
+export type ImportRecord = {
+  id: number;
+  account_id: number;
+  filename: string;
+  file_type: string;
+  status: "completed" | "undone";
+  rows_in_file: number;
+  rows_added: number;
+  rows_duplicate: number;
+  rows_skipped: number;
+  date_from: string | null;
+  date_to: string | null;
+  created_at: string;
+};
+
+export type CategoryRule = {
+  id: number;
+  pattern: string;
+  match_type: MatchType;
+  category_id: number;
+  source: "seed" | "manual" | "correction";
+  is_default: boolean;
+};

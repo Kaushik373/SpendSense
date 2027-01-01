@@ -34,6 +34,12 @@ export default function HomePage() {
         >
           View transactions
         </Link>
+        <Link
+          href="/import"
+          className="rounded-md border border-zinc-500/30 px-4 py-2 text-sm hover:bg-zinc-500/10"
+        >
+          Import a statement
+        </Link>
       </div>
 
       <Suspense fallback={<LoadingCard />}>

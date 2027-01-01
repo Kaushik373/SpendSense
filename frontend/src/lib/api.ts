@@ -4,7 +4,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { SESSION_COOKIE } from "@/lib/session";
-import type { Account, Category, DbCheck, Transaction, TransactionPage } from "@/lib/types";
+import type {
+  Account,
+  Category,
+  CategoryRule,
+  DbCheck,
+  ImportPreview,
+  ImportRecord,
+  MatchType,
+  Transaction,
+  TransactionPage,
+} from "@/lib/types";
 
 /**
  * The frontend's single door to the FastAPI backend.
@@ -32,7 +42,9 @@ type Options = { method?: string; body?: unknown; auth?: boolean };
 
 async function request<T>(path: string, { method = "GET", body, auth = true }: Options = {}) {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (file uploads) sets its own multipart Content-Type, with the boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
     if (!token) redirect("/login");
@@ -44,7 +56,7 @@ async function request<T>(path: string, { method = "GET", body, auth = true }: O
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {
@@ -156,4 +168,41 @@ export function updateTransaction(id: number, body: TransactionBody): Promise<Tr
 
 export function deleteTransaction(id: number): Promise<void> {
   return request<void>(`/api/transactions/${id}`, { method: "DELETE" });
+}
+
+// ------------------------------------------------------------------ imports
+
+/** form: file, account_id, and optionally password, mapping (JSON), format_name. */
+export function previewImport(form: FormData): Promise<ImportPreview> {
+  return request<ImportPreview>("/api/imports/preview", { method: "POST", body: form });
+}
+
+export function importStatement(form: FormData): Promise<ImportRecord> {
+  return request<ImportRecord>("/api/imports", { method: "POST", body: form });
+}
+
+export function listImports(): Promise<ImportRecord[]> {
+  return request<ImportRecord[]>("/api/imports");
+}
+
+export function undoImport(id: number): Promise<ImportRecord> {
+  return request<ImportRecord>(`/api/imports/${id}/undo`, { method: "POST" });
+}
+
+// -------------------------------------------------------------------- rules
+
+export function listRules(): Promise<CategoryRule[]> {
+  return request<CategoryRule[]>("/api/rules");
+}
+
+export function createRule(body: {
+  pattern: string;
+  match_type: MatchType;
+  category_id: number;
+}): Promise<CategoryRule> {
+  return request<CategoryRule>("/api/rules", { method: "POST", body });
+}
+
+export function deleteRule(id: number): Promise<void> {
+  return request<void>(`/api/rules/${id}`, { method: "DELETE" });
 }
