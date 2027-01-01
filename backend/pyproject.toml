@@ -7,11 +7,16 @@ dependencies = [
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.1",
+    "openpyxl>=3.1.5",
+    "pdfplumber>=0.11.11",
+    "pikepdf>=10.21.0",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "python-multipart>=0.0.37",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.55.0",
+    "xlrd>=2.0.2",
 ]
 
 [dependency-groups]
