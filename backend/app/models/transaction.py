@@ -1,8 +1,8 @@
 """One money movement. The heart of the ledger.
 
 amount_paise is signed: negative = money out (spend), positive = money in (income).
-Columns for imports and merchants (import_id, merchant_id, dedupe_hash) arrive in M2/M7
-as their own migrations, together with the tables they point to.
+import_id / dedupe_hash are set only for rows that came from a statement upload (M2).
+merchant_id arrives in M7 with the merchants table.
 """
 
 import datetime as dt
@@ -14,8 +14,10 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +35,13 @@ class Transaction(TimestampMixin, Base):
         Index("ix_transactions_user_date", "user_id", "date"),
         Index("ix_transactions_user_category", "user_id", "category_id"),
         Index("ix_transactions_user_account", "user_id", "account_id"),
+        Index("ix_transactions_import_id", "import_id"),  # "undo import" finds its rows fast
+        # The duplicate guard: the same statement row can never be stored twice for a user,
+        # even if two uploads race. NULLs (hand-entered rows) never clash with each other.
+        UniqueConstraint("user_id", "dedupe_hash", name="uq_transactions_user_dedupe_hash"),
+        CheckConstraint(
+            "(import_id IS NULL) = (dedupe_hash IS NULL)", name="import_fields_together"
+        ),
     )
 
     # BIGINT: transactions are the one table that can grow large over years of imports.
@@ -50,3 +59,8 @@ class Transaction(TimestampMixin, Base):
     payment_method: Mapped[str] = mapped_column(String(20))
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(20))
+    # Imported rows only. Default ON DELETE (NO ACTION): undoing an import deletes its rows first.
+    import_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("imports.id"))
+    # SHA-256 of (account, date, amount, reference or description, nth occurrence): see
+    # app/importers/dedupe.py. Computed from the raw text BEFORE masking.
+    dedupe_hash: Mapped[str | None] = mapped_column(String(64))

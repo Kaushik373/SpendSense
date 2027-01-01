@@ -8,7 +8,15 @@ from app.models.base import sql_in
 
 
 def test_all_tables_registered() -> None:
-    assert set(Base.metadata.tables) == {"users", "accounts", "categories", "transactions"}
+    assert set(Base.metadata.tables) == {
+        "users",
+        "accounts",
+        "categories",
+        "transactions",
+        "bank_formats",
+        "imports",
+        "category_rules",
+    }
 
 
 def test_check_constraint_names_follow_convention() -> None:
