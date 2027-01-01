@@ -1,5 +1,7 @@
 """Postgres TransactionRepository."""
 
+import datetime as dt
+from collections.abc import Collection
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, delete, func, or_, select
@@ -50,6 +52,27 @@ class SqlTransactionRepository:
         )
         await self._session.commit()
         return result.scalar_one_or_none() is not None
+
+    async def existing_dedupe_hashes(self, user_id: int, hashes: Collection[str]) -> set[str]:
+        if not hashes:
+            return set()
+        found = await self._session.scalars(
+            select(T.dedupe_hash).where(T.user_id == user_id, T.dedupe_hash.in_(list(hashes)))
+        )
+        return {h for h in found if h is not None}
+
+    async def non_imported_amounts(
+        self, user_id: int, account_id: int, date_from: dt.date, date_to: dt.date
+    ) -> list[tuple[dt.date, int]]:
+        result = await self._session.execute(
+            select(T.date, T.amount_paise).where(
+                T.user_id == user_id,
+                T.account_id == account_id,
+                T.import_id.is_(None),
+                T.date.between(date_from, date_to),
+            )
+        )
+        return [(d, a) for d, a in result.all()]
 
     async def list(
         self, user_id: int, filters: TransactionFilters, *, limit: int, offset: int

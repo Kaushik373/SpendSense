@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import accounts, auth, categories, db_check, health, transactions
+from app.api import accounts, auth, categories, db_check, health, imports, rules, transactions
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory
@@ -53,6 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(categories.router)
     app.include_router(transactions.router)
+    app.include_router(imports.router)
+    app.include_router(rules.router)
     return app
 
 

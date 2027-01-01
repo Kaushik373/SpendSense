@@ -18,19 +18,28 @@ from app.config import Settings
 from app.domain.entities import User
 from app.domain.repositories import (
     AccountRepository,
+    BankFormatRepository,
     CategoryRepository,
+    CategoryRuleRepository,
+    ImportRepository,
     TransactionRepository,
     UserRepository,
 )
+from app.importers.factory import DefaultParserFactory, ParserFactory
 from app.repositories.accounts import SqlAccountRepository
+from app.repositories.bank_formats import SqlBankFormatRepository
 from app.repositories.categories import SqlCategoryRepository
+from app.repositories.category_rules import SqlCategoryRuleRepository
+from app.repositories.imports import SqlImportRepository
 from app.repositories.transactions import SqlTransactionRepository
 from app.repositories.users import SqlUserRepository
 from app.services.accounts import AccountService
 from app.services.auth import Argon2PasswordHasher, AuthService, PasswordHasher, TokenService
 from app.services.categories import CategoryService
 from app.services.clock import DateClock, today_ist
+from app.services.imports import ImportService
 from app.services.ledger import LedgerService
+from app.services.rules import CategoryRuleService
 
 SESSION_COOKIE = "spendsense_session"
 
@@ -81,6 +90,22 @@ def get_transaction_repository(session: SessionDep) -> TransactionRepository:
     return SqlTransactionRepository(session)
 
 
+def get_bank_format_repository(session: SessionDep) -> BankFormatRepository:
+    return SqlBankFormatRepository(session)
+
+
+def get_import_repository(session: SessionDep) -> ImportRepository:
+    return SqlImportRepository(session)
+
+
+def get_category_rule_repository(session: SessionDep) -> CategoryRuleRepository:
+    return SqlCategoryRuleRepository(session)
+
+
+def get_parser_factory() -> ParserFactory:
+    return DefaultParserFactory()
+
+
 # -------------------------------------------------------------------- services
 
 
@@ -123,10 +148,31 @@ def get_ledger_service(
     return LedgerService(transactions, accounts, categories, today)
 
 
+def get_category_rule_service(
+    rules: Annotated[CategoryRuleRepository, Depends(get_category_rule_repository)],
+    categories: Annotated[CategoryRepository, Depends(get_category_repository)],
+) -> CategoryRuleService:
+    return CategoryRuleService(rules, categories)
+
+
+def get_import_service(
+    parsers: Annotated[ParserFactory, Depends(get_parser_factory)],
+    accounts: Annotated[AccountRepository, Depends(get_account_repository)],
+    transactions: Annotated[TransactionRepository, Depends(get_transaction_repository)],
+    imports: Annotated[ImportRepository, Depends(get_import_repository)],
+    formats: Annotated[BankFormatRepository, Depends(get_bank_format_repository)],
+    rules: Annotated[CategoryRuleService, Depends(get_category_rule_service)],
+    today: Annotated[DateClock, Depends(get_today)],
+) -> ImportService:
+    return ImportService(parsers, accounts, transactions, imports, formats, rules, today)
+
+
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 LedgerServiceDep = Annotated[LedgerService, Depends(get_ledger_service)]
+CategoryRuleServiceDep = Annotated[CategoryRuleService, Depends(get_category_rule_service)]
+ImportServiceDep = Annotated[ImportService, Depends(get_import_service)]
 
 # ----------------------------------------------------------------- current user
 

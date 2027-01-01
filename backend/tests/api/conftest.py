@@ -18,7 +18,10 @@ from app.api import deps
 from tests.fake_repos import (
     FakeHasher,
     InMemoryAccountRepository,
+    InMemoryBankFormatRepository,
     InMemoryCategoryRepository,
+    InMemoryCategoryRuleRepository,
+    InMemoryImportRepository,
     InMemoryTransactionRepository,
     InMemoryUserRepository,
 )
@@ -36,6 +39,12 @@ class Store:
     transactions: InMemoryTransactionRepository = field(
         default_factory=InMemoryTransactionRepository
     )
+    formats: InMemoryBankFormatRepository = field(default_factory=InMemoryBankFormatRepository)
+    rules: InMemoryCategoryRuleRepository = field(default_factory=InMemoryCategoryRuleRepository)
+    imports: InMemoryImportRepository = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.imports = InMemoryImportRepository(self.transactions)
 
 
 @pytest.fixture
@@ -51,6 +60,9 @@ def api(app: FastAPI, store: Store) -> Iterator[TestClient]:
             deps.get_account_repository: lambda: store.accounts,
             deps.get_category_repository: lambda: store.categories,
             deps.get_transaction_repository: lambda: store.transactions,
+            deps.get_bank_format_repository: lambda: store.formats,
+            deps.get_category_rule_repository: lambda: store.rules,
+            deps.get_import_repository: lambda: store.imports,
             deps.get_password_hasher: FakeHasher,
             deps.get_today: lambda: lambda: TODAY,
         }
